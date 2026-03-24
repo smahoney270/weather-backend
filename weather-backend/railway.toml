@@ -1,7 +1,14 @@
-[build]
-builder = "nixpacks"
-
 [deploy]
 startCommand = "npm start"
-restartPolicyType = "on_failure"
-restartPolicyMaxRetries = 3
+```
+
+Then click **"Commit changes"** — Railway will automatically try to redeploy.
+
+If that still fails, the other thing to try is telling Railway explicitly what to do. In Railway → your project → **Settings** tab → look for **"Start Command"** and type:
+```
+npm start
+```
+
+And look for **"Build Command"** and type:
+```
+npm install
