@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather Markets — Forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0b0e;
+    --surface: #111318;
+    --surface2: #181c22;
+    --border: #1f2530;
+    --border2: #2a3140;
+    --green: #00e5a0;
+    --green-dim: rgba(0,229,160,0.10);
+    --red: #ff4d6a;
+    --red-dim: rgba(255,77,106,0.10);
+    --gold: #f5c518;
+    --gold-dim: rgba(245,197,24,0.10);
+    --blue: #4d9fff;
+    --blue-dim: rgba(77,159,255,0.10);
+    --text: #e8eaf0;
+    --text2: #7a8399;
+    --text3: #3d4455;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 32px 24px; }
+
+  nav { display: flex; gap: 4px; margin-bottom: 32px; }
+  .nav-link {
+    padding: 7px 16px;
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    text-decoration: none;
+    transition: all 0.15s;
+  }
+  .nav-link:hover { color: var(--text2); }
+  .nav-link.active { color: var(--green); border-color: var(--green); background: var(--green-dim); }
+
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .wordmark { font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em; color: var(--text2); text-transform: uppercase; margin-bottom: 6px; }
+  h1 { font-family: var(--mono); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  h1 span { color: var(--green); }
+  .header-meta { text-align: right; font-family: var(--mono); font-size: 11px; color: var(--text3); line-height: 1.9; }
+  .header-meta .date { color: var(--text2); font-size: 13px; }
+
+  /* Config bar */
+  .config-bar {
+    display: flex; gap: 10px; align-items: center;
+    margin-bottom: 24px; padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-left: 3px solid var(--gold);
+    border-radius: 6px;
+  }
+  .config-bar label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); white-space: nowrap; }
+  .config-bar input {
+    flex: 1; padding: 6px 10px;
+    background: var(--surface2); border: 1px solid var(--border2); border-radius: 4px;
+    color: var(--text); font-family: var(--mono); font-size: 11px; outline: none;
+  }
+  .config-bar input:focus { border-color: var(--gold); }
+  .btn { padding: 6px 14px; border: none; border-radius: 4px; font-family: var(--mono); font-size: 10px; font-weight: 700; cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; transition: opacity 0.15s; white-space: nowrap; }
+  .btn:hover { opacity: 0.85; }
+  .btn-gold { background: var(--gold); color: #000; }
+  .btn-green { background: var(--green); color: #000; }
+
+  /* Summary bar */
+  .summary-bar {
+    display: flex; align-items: center; gap: 20px;
+    margin-bottom: 24px; padding: 12px 18px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .summary-item { display: flex; align-items: center; gap: 8px; }
+  .summary-count { font-family: var(--mono); font-size: 20px; font-weight: 700; line-height: 1; }
+  .summary-count.over  { color: var(--red); }
+  .summary-count.under { color: var(--blue); }
+  .summary-count.on    { color: var(--green); }
+  .summary-lbl { font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); }
+  .summary-sep { width: 1px; height: 28px; background: var(--border2); }
+  .gen-time { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-left: auto; }
+  .gen-time span { color: var(--text2); }
+
+  /* Location cards — full width stacked */
+  .loc-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  /* Card header */
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .card-header:hover { background: var(--surface2); }
+
+  .card-left { display: flex; align-items: center; gap: 14px; }
+
+  .verdict-block {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  }
+  .verdict-label {
+    font-family: var(--mono); font-size: 16px; font-weight: 700; letter-spacing: 0.02em;
+  }
+  .verdict-label.OVERSHOOT  { color: var(--red); }
+  .verdict-label.UNDERSHOOT { color: var(--blue); }
+  .verdict-label.ON-TARGET  { color: var(--green); }
+  .verdict-label.ERROR      { color: var(--text3); }
+
+  .confidence-line {
+    font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .confidence-line.HIGH   { color: var(--green); }
+  .confidence-line.MEDIUM { color: var(--gold); }
+  .confidence-line.LOW    { color: var(--text3); }
+
+  .loc-name-block { border-left: 1px solid var(--border2); padding-left: 14px; }
+  .loc-name { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--text); }
+  .conclusion-preview { font-size: 12px; color: var(--text2); margin-top: 3px; max-width: 560px; line-height: 1.5; }
+
+  .toggle-icon { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+
+  /* Verdict accent bar */
+  .loc-card.OVERSHOOT  { border-left: 3px solid var(--red); }
+  .loc-card.UNDERSHOOT { border-left: 3px solid var(--blue); }
+  .loc-card.ON-TARGET  { border-left: 3px solid var(--green); }
+
+  /* Full analysis body */
+  .card-body { display: none; border-top: 1px solid var(--border); }
+  .card-body.open { display: block; }
+
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+
+  .analysis-section {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  .analysis-section:nth-child(even) { border-right: none; }
+  .analysis-section:nth-last-child(-n+2) { border-bottom: none; }
+
+  /* risks spans full width */
+  .analysis-section.full-width {
+    grid-column: 1 / -1;
+    border-right: none;
+    background: var(--surface2);
+    border-bottom: none;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .section-label .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--border2); flex-shrink: 0;
+  }
+  .section-label.risk-label .dot { background: var(--gold); }
+
+  .section-text {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.7;
+  }
+
+  /* Conclusion footer */
+  .card-footer {
+    padding: 16px 22px;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+  }
+  .footer-label {
+    font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 6px;
+  }
+  .footer-text { font-size: 14px; color: var(--text); line-height: 1.65; font-weight: 400; }
+
+  /* States */
+  .state-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 60px 24px; text-align: center;
+  }
+  .state-icon { font-size: 32px; margin-bottom: 14px; }
+  .state-title { font-family: var(--mono); font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+  .state-sub { font-size: 12px; color: var(--text3); line-height: 1.7; }
+
+  .spinner { width: 20px; height: 20px; border: 2px solid var(--border2); border-top-color: var(--green); border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 14px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .status-bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px; margin-top: 20px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    font-family: var(--mono); font-size: 10px; color: var(--text3); letter-spacing: 0.06em;
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); }
+  .status-dot.live { background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  @media (max-width: 640px) {
+    .analysis-grid { grid-template-columns: 1fr; }
+    .analysis-section { border-right: none; }
+    .analysis-section.full-width { grid-column: 1; }
+    .conclusion-preview { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <nav>
+    <a class="nav-link active" href="forecast.html">Forecast</a>
+    <a class="nav-link" href="index.html">P&L Tracker</a>
+  </nav>
+
+  <header>
+    <div>
+      <div class="wordmark">Weather Markets</div>
+      <h1>Morning <span>Forecast</span></h1>
+    </div>
+    <div class="header-meta">
+      <div class="date" id="todayDate">—</div>
+      <div id="headerGenTime">not loaded</div>
+    </div>
+  </header>
+
+  <div class="config-bar">
+    <label>Backend URL</label>
+    <input type="text" id="backendUrl" placeholder="https://your-app.railway.app" />
+    <button class="btn btn-gold" onclick="saveAndLoad()">Save & Load</button>
+    <button class="btn btn-green" onclick="loadForecast()">Refresh</button>
+  </div>
+
+  <div class="summary-bar" id="summaryBar" style="display:none">
+    <div class="summary-item">
+      <div class="summary-count over" id="countOver">0</div>
+      <div class="summary-lbl">Overshoot</div>
+    </div>
+    <div class="summary-sep"></div>
+    <div class="summary-item">
+      <div class="summary-count under" id="countUnder">0</div>
+      <div class="summary-lbl">Undershoot</div>
+    </div>
+    <div class="summary-sep"></div>
+    <div class="summary-item">
+      <div class="summary-count on" id="countOn">0</div>
+      <div class="summary-lbl">On Target</div>
+    </div>
+    <div class="gen-time">Generated <span id="genAtTime">—</span></div>
+  </div>
+
+  <div id="cardsContainer">
+    <div class="state-card">
+      <div class="state-icon">📡</div>
+      <div class="state-title">No forecast loaded</div>
+      <div class="state-sub">Enter your backend URL above and click Save &amp; Load.<br>
+      Forecast arrives automatically at 7am each morning.</div>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Enter your backend URL to load today's forecast</span>
+  </div>
+
+</div>
+<script>
+const BACKEND_KEY = 'wx_backend_url';
+
+const SECTION_LABELS = {
+  modelAgreement: 'Model Agreement',
+  pbl:            'PBL Height',
+  elevationTemps: 'Elevation Temps',
+  dewPoint:       'Dew Point',
+  cloudCover:     'Cloud Cover',
+  wind:           'Wind',
+  risks:          'Risks'
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('todayDate').textContent =
+    new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+  const saved = localStorage.getItem(BACKEND_KEY);
+  if (saved) {
+    document.getElementById('backendUrl').value = saved;
+    loadForecast();
+  }
+});
+
+function saveAndLoad() {
+  const url = document.getElementById('backendUrl').value.trim().replace(/\/$/, '');
+  localStorage.setItem(BACKEND_KEY, url);
+  loadForecast();
+}
+
+function loadForecast() {
+  const base = (localStorage.getItem(BACKEND_KEY) || '').trim();
+  if (!base) return;
+  setStatus('idle', 'Fetching latest forecast…');
+  showLoading();
+  fetch(base + '/api/forecast/latest')
+    .then(r => { if (!r.ok) throw new Error('Server returned ' + r.status); return r.json(); })
+    .then(data => {
+      if (!data) { showEmpty(); setStatus('idle', 'No forecast data yet — arrives at 7am'); return; }
+      renderForecast(data);
+      setStatus('live', 'Loaded forecast for ' + data.date);
+    })
+    .catch(e => { showError(e.message); setStatus('idle', 'Error: ' + e.message); });
+}
+
+function renderForecast(data) {
+  const results = data.results || [];
+
+  // Summary bar
+  document.getElementById('countOver').textContent  = results.filter(r => r.verdict === 'OVERSHOOT').length;
+  document.getElementById('countUnder').textContent = results.filter(r => r.verdict === 'UNDERSHOOT').length;
+  document.getElementById('countOn').textContent    = results.filter(r => r.verdict === 'ON TARGET').length;
+  const genAt = new Date(data.generatedAt);
+  document.getElementById('genAtTime').textContent = genAt.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
+  document.getElementById('headerGenTime').textContent = 'generated ' + genAt.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
+  document.getElementById('summaryBar').style.display = 'flex';
+
+  if (!results.length) { showEmpty(); return; }
+
+  // Sort: OVERSHOOT, UNDERSHOOT, ON TARGET, ERROR
+  const order = { 'OVERSHOOT':0, 'UNDERSHOOT':1, 'ON TARGET':2, 'ERROR':3 };
+  const sorted = [...results].sort((a,b) => (order[a.verdict]??3) - (order[b.verdict]??3));
+
+  document.getElementById('cardsContainer').innerHTML = sorted.map((r, idx) => {
+    const verdictClass = r.verdict === 'ON TARGET' ? 'ON-TARGET' : r.verdict;
+    const analysis = r.analysis || {};
+    const conclusion = r.conclusion || '';
+
+    // Build analysis sections — risks goes last and full-width
+    const mainSections = ['modelAgreement','pbl','elevationTemps','dewPoint','cloudCover','wind'];
+    const sectionHTML = mainSections.map(key => {
+      const text = analysis[key] || '—';
+      return '<div class="analysis-section">' +
+        '<div class="section-label"><span class="dot"></span>' + esc(SECTION_LABELS[key]) + '</div>' +
+        '<div class="section-text">' + esc(text) + '</div>' +
+        '</div>';
+    }).join('');
+
+    const risksHTML = analysis.risks
+      ? '<div class="analysis-section full-width">' +
+          '<div class="section-label risk-label"><span class="dot"></span>Risks</div>' +
+          '<div class="section-text">' + esc(analysis.risks) + '</div>' +
+        '</div>'
+      : '';
+
+    return '<div class="loc-card ' + verdictClass + '" id="card-' + idx + '">' +
+      '<div class="card-header" onclick="toggleCard(' + idx + ')">' +
+        '<div class="card-left">' +
+          '<div class="verdict-block">' +
+            '<div class="verdict-label ' + verdictClass + '">' + esc(r.verdict) + '</div>' +
+            '<div class="confidence-line ' + (r.confidence||'') + '">' + esc(r.confidence||'') + ' confidence</div>' +
+          '</div>' +
+          '<div class="loc-name-block">' +
+            '<div class="loc-name">' + esc(r.location) + '</div>' +
+            '<div class="conclusion-preview">' + esc(truncate(conclusion, 110)) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="toggle-icon" id="toggle-' + idx + '">▼ expand</div>' +
+      '</div>' +
+      '<div class="card-body" id="body-' + idx + '">' +
+        '<div class="analysis-grid">' + sectionHTML + risksHTML + '</div>' +
+        (conclusion ? '<div class="card-footer"><div class="footer-label">Conclusion</div><div class="footer-text">' + esc(conclusion) + '</div></div>' : '') +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  // Auto-expand first card
+  if (sorted.length) toggleCard(0);
+}
+
+function toggleCard(idx) {
+  const body = document.getElementById('body-' + idx);
+  const icon = document.getElementById('toggle-' + idx);
+  if (!body) return;
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  icon.textContent = isOpen ? '▼ expand' : '▲ collapse';
+}
+
+function showLoading() {
+  document.getElementById('summaryBar').style.display = 'none';
+  document.getElementById('cardsContainer').innerHTML =
+    '<div class="state-card"><div class="spinner"></div><div class="state-title">Loading forecast…</div></div>';
+}
+function showEmpty() {
+  document.getElementById('cardsContainer').innerHTML =
+    '<div class="state-card"><div class="state-icon">🌤</div><div class="state-title">No forecast for today yet</div>' +
+    '<div class="state-sub">Your Apps Script will send data at 7am ET.<br>Run the script manually to test.</div></div>';
+}
+function showError(msg) {
+  document.getElementById('cardsContainer').innerHTML =
+    '<div class="state-card"><div class="state-icon">⚠️</div><div class="state-title">Could not connect to backend</div>' +
+    '<div class="state-sub">' + esc(msg) + '<br><br>Check your backend URL and that the server is running.</div></div>';
+}
+function setStatus(state, msg) {
+  document.getElementById('statusDot').className = 'status-dot' + (state === 'live' ? ' live' : '');
+  document.getElementById('statusText').textContent = msg;
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function truncate(s, n) {
+  return s.length <= n ? s : s.slice(0, n).trimEnd() + '…';
+}
+
+setInterval(loadForecast, 5 * 60 * 1000);
+</script>
+</body>
+</html>
